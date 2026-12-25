@@ -56,6 +56,25 @@ jobs:
       - name: Clone upstream tag
         run: git clone --depth 1 --branch "$TAG" "https://github.com/$UPSTREAM.git" src
 
+      - name: Detect toolchain from upstream gradle.properties
+        run: |
+          set -eu
+          JAVA_MAJOR=$(sed -n 's/^jvm\.toolchain\.version=//p' src/gradle.properties | tr -d '[:space:]')
+          SDK_MAJOR=$(sed -n 's/^android\.compile\.sdk=//p' src/gradle.properties | tr -d '[:space:]')
+          SDK_MINOR=$(sed -n 's/^android\.compile\.sdk\.minor=//p' src/gradle.properties | tr -d '[:space:]')
+          [ -n "${SDK_MINOR:-}" ] || SDK_MINOR=0
+          case "$JAVA_MAJOR" in
+            21) JBR_VER=21.0.11 ; JBR_BUILD=b1163.116 ;;
+            25) JBR_VER=25.0.5.1 ; JBR_BUILD=b635.117 ;;
+            *) echo "::error::未知 jvm.toolchain.version=$JAVA_MAJOR"; exit 1 ;;
+          esac
+          echo "java=$JAVA_MAJOR android=${SDK_MAJOR}.${SDK_MINOR} jbr=${JBR_VER}-${JBR_BUILD}"
+          {
+            echo "JBR_VER=$JBR_VER"
+            echo "JBR_BUILD=$JBR_BUILD"
+            echo "SDK_PACKAGE=platforms;android-${SDK_MAJOR}.${SDK_MINOR}"
+          } >> "$GITHUB_ENV"
+
       - name: Apply noad patch and align version
         run: |
           set -eu
@@ -104,11 +123,12 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: 'true'
-          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
+          packages: 'platform-tools ${{ env.SDK_PACKAGE }} build-tools;36.0.0'
 
-      - name: Set up JBR 25 (JCEF, Linux x64)
+      - name: Set up JBR (JCEF, Linux x64)
         run: |
-          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-25.0.5.1-linux-x64-b635.117.tar.gz"
+          set -eu
+          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-${JBR_VER}-linux-x64-${JBR_BUILD}.tar.gz"
           mkdir jbr && tar -xzf jbr.tar.gz -C jbr --strip-components 1
           echo "JAVA_HOME=$PWD/jbr" >> "$GITHUB_ENV"
 
@@ -178,6 +198,22 @@ jobs:
         shell: bash
         run: git clone --depth 1 --branch "$TAG" "https://github.com/$UPSTREAM.git" src
 
+      - name: Detect toolchain from upstream gradle.properties
+        shell: bash
+        run: |
+          set -eu
+          JAVA_MAJOR=$(sed -n 's/^jvm\.toolchain\.version=//p' src/gradle.properties | tr -d '[:space:]')
+          case "$JAVA_MAJOR" in
+            21) JBR_VER=21.0.11 ; JBR_BUILD=b1163.116 ;;
+            25) JBR_VER=25.0.5.1 ; JBR_BUILD=b635.117 ;;
+            *) echo "::error::未知 jvm.toolchain.version=$JAVA_MAJOR"; exit 1 ;;
+          esac
+          echo "java=$JAVA_MAJOR jbr=${JBR_VER}-${JBR_BUILD}"
+          {
+            echo "JBR_VER=$JBR_VER"
+            echo "JBR_BUILD=$JBR_BUILD"
+          } >> "$GITHUB_ENV"
+
       - name: Apply noad patch and align version
         shell: bash
         run: |
@@ -201,10 +237,11 @@ jobs:
             echo "::warning::未配置 DANDANPLAY_APP_ID/SECRET secrets, 此构建的弹弹play弹幕源不可用"
           fi
 
-      - name: Set up JBR 25 (JCEF, Windows x64)
+      - name: Set up JBR (JCEF, Windows x64)
         shell: bash
         run: |
-          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-25.0.5.1-windows-x64-b635.117.tar.gz"
+          set -eu
+          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-${JBR_VER}-windows-x64-${JBR_BUILD}.tar.gz"
           mkdir jbr && tar -xzf jbr.tar.gz -C jbr --strip-components 1
           WIN_JAVA_HOME=$(cygpath -w "$PWD/jbr")
           echo "JAVA_HOME=$WIN_JAVA_HOME" >> "$GITHUB_ENV"
