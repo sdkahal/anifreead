@@ -20,7 +20,8 @@ hunk 上下文随之更新。
  .../domain/episode/GetSubjectRecommendationFlowUseCase.kt | 6 +++++-
  .../src/commonMain/kotlin/ui/update/UpdateChecker.kt      | 8 ++++++++
  .../tv/kotlin/MainActivity.kt                            | 23 +++++++++++++++++++++++
- 3 files changed, 36 insertions(+), 1 deletion(-)
+ app/android/build.gradle.kts                              | 2 +-
+ 4 files changed, 37 insertions(+), 2 deletion(-)
 
 diff --git a/app/shared/app-data/src/commonMain/kotlin/domain/episode/GetSubjectRecommendationFlowUseCase.kt b/app/shared/app-data/src/commonMain/kotlin/domain/episode/GetSubjectRecommendationFlowUseCase.kt
 index e2ed67c..45088a6 100644
@@ -111,6 +112,20 @@ index 63c3dfb..24eec24 100644
 +        if (hasFocus) hideSystemBars()
 +    }
  }
+
+diff --git a/app/android/build.gradle.kts b/app/android/build.gradle.kts
+index ef34a1c..4734b75 100644
+--- a/app/android/build.gradle.kts
++++ b/app/android/build.gradle.kts
+@@ -56,7 +56,7 @@ android {
+             reset()
+             //noinspection ChromeOsAbiSupport
+             include(*archs.toTypedArray())
+-            isUniversalApk = true // 额外构建一个
++            isUniversalApk = false // 只出按 ABI 拆分的包, 不额外构建 universal 包
+         }
+     }
+     signingConfigs {
 
 -- 
 2.56.0
