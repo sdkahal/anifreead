@@ -7,6 +7,15 @@ on:
         description: '强制构建指定上游 tag (如 v5.7.1); 留空则取上游最新 release'
         required: false
         default: ''
+      target:
+        description: '构建目标 (all = 三端全跑)'
+        type: choice
+        options:
+          - all
+          - android
+          - tv
+          - windows
+        default: all
 
 permissions:
   contents: read
@@ -35,6 +44,7 @@ jobs:
 
   build-android:
     needs: check
+    if: github.event.inputs.target != 'windows'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -103,32 +113,49 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Android arm64-v8a Release APKs (default + tv)
+      - name: Build Android arm64-v8a Release APKs
         env:
           signing_release_storeFileFromRoot: ${{ steps.signing.outputs.filePath }}
           signing_release_storePassword: ${{ secrets.SIGNING_RELEASE_STOREPASSWORD }}
           signing_release_keyAlias: ${{ secrets.SIGNING_RELEASE_KEYALIAS }}
           signing_release_keyPassword: ${{ secrets.SIGNING_RELEASE_KEYPASSWORD }}
+          TARGET: ${{ github.event.inputs.target }}
         working-directory: src
-        run: >
-          ./gradlew assembleDefaultRelease assembleTvRelease
-          --stacktrace
-          "-Dorg.gradle.jvmargs=-Xmx4g -Dkotlin.daemon.jvm.options=-Xmx4g"
+        run: |
+          set -eu
+          case "${TARGET:-all}" in
+            android) TASKS="assembleDefaultRelease" ;;
+            tv)      TASKS="assembleTvRelease" ;;
+            *)       TASKS="assembleDefaultRelease assembleTvRelease" ;;
+          esac
+          echo "target=${TARGET:-all}, gradle tasks: $TASKS"
+          ./gradlew $TASKS --stacktrace "-Dorg.gradle.jvmargs=-Xmx4g -Dkotlin.daemon.jvm.options=-Xmx4g"
 
       - name: Collect artifacts
         run: |
           set -eu
           VER="${TAG#v}"
+          COLLECTED=""
 
-          APK=$(ls src/app/android/build/outputs/apk/default/release/android-default-arm64-v8a-release.apk | head -1)
-          OUT="ani-${VER}-noad-android-arm64-v8a.apk"
-          mv "$APK" "$OUT"
+          DEFAULT_APK="src/app/android/build/outputs/apk/default/release/android-default-arm64-v8a-release.apk"
+          if [ -f "$DEFAULT_APK" ]; then
+            OUT="ani-${VER}-noad-android-arm64-v8a.apk"
+            mv "$DEFAULT_APK" "$OUT"
+            COLLECTED="$COLLECTED $OUT"
+          fi
 
-          TV_APK=$(ls src/app/android/build/outputs/apk/tv/release/android-tv-arm64-v8a-release.apk | head -1)
-          TV_OUT="ani-${VER}-noad-android-tv-arm64-v8a.apk"
-          mv "$TV_APK" "$TV_OUT"
+          TV_APK="src/app/android/build/outputs/apk/tv/release/android-tv-arm64-v8a-release.apk"
+          if [ -f "$TV_APK" ]; then
+            TV_OUT="ani-${VER}-noad-android-tv-arm64-v8a.apk"
+            mv "$TV_APK" "$TV_OUT"
+            COLLECTED="$COLLECTED $TV_OUT"
+          fi
 
-          ls -l "$OUT" "$TV_OUT"
+          if [ -z "$COLLECTED" ]; then
+            echo "::error::没有产出任何 APK"
+            exit 1
+          fi
+          ls -l $COLLECTED
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v4
@@ -138,6 +165,7 @@ jobs:
 
   build-windows:
     needs: check
+    if: github.event.inputs.target == 'all' || github.event.inputs.target == 'windows'
     runs-on: windows-2022
     timeout-minutes: 150
     env:
