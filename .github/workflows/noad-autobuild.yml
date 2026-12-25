@@ -8,10 +8,11 @@ on:
         required: false
         default: ''
       target:
-        description: '构建目标 (all = 三端全跑)'
+        description: '构建目标 (all = 三端全跑, apk-both = 只出手机+TV 两个 APK)'
         type: choice
         options:
           - all
+          - apk-both
           - android
           - tv
           - windows
