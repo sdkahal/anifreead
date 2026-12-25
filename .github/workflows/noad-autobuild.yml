@@ -1,8 +1,6 @@
 name: noad autobuild
 
 on:
-  schedule:
-    - cron: '0 0 * * 0'
   workflow_dispatch:
     inputs:
       tag:
@@ -11,7 +9,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   UPSTREAM: open-ani/animeko
@@ -21,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.decide.outputs.tag }}
-      build: ${{ steps.decide.outputs.build }}
     steps:
       - id: decide
         env:
@@ -34,18 +31,10 @@ jobs:
           else
             TAG=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
           fi
-          OURS=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name 2>/dev/null || echo "none")
-          echo "upstream: $TAG / ours: $OURS"
-          if [ -n "$FORCE_TAG" ] || [ "${TAG}-noad" != "$OURS" ]; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   build-android:
     needs: check
-    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -149,7 +138,6 @@ jobs:
 
   build-windows:
     needs: check
-    if: needs.check.outputs.build == 'true'
     runs-on: windows-2022
     timeout-minutes: 150
     env:
@@ -235,36 +223,3 @@ jobs:
         with:
           name: windows-zip
           path: ani-*-noad-windows-x86_64.zip
-
-  release:
-    needs: [check, build-android, build-windows]
-    if: needs.check.outputs.build == 'true'
-    runs-on: ubuntu-latest
-    env:
-      TAG: ${{ needs.check.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: ./artifacts
-          merge-multiple: true
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "基于官方 [${TAG}](https://github.com/open-ani/animeko/releases/tag/${TAG})。唯一修改见 [noad.patch](https://github.com/${{ github.repository }}/blob/noad-ci/noad.patch)：过滤播放页「相关推荐」中服务器下发的广告项，并将更新检查指向本仓库 releases。"
-            echo ""
-            echo "安装与使用："
-            echo "- Android: 下载 APK 后直接安装。"
-            echo "- Windows: 下载 ZIP 压缩包解压后直接运行主程序。"
-            echo ""
-            echo "依据 AGPL-3.0 分发；完整对应源码 = 上游 ${TAG} tag + 本仓库 noad.patch。"
-          } > notes.md
-
-          gh release create "${TAG}-noad" ./artifacts/* \
-            --title "Ani ${TAG} 去广告版 (Android & Windows)" \
-            --notes-file notes.md
