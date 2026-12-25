@@ -104,11 +104,11 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: 'true'
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
 
-      - name: Set up JBR 21 (JCEF, Linux x64)
+      - name: Set up JBR 25 (JCEF, Linux x64)
         run: |
-          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-21.0.11-linux-x64-b1163.116.tar.gz"
+          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-25.0.5.1-linux-x64-b635.117.tar.gz"
           mkdir jbr && tar -xzf jbr.tar.gz -C jbr --strip-components 1
           echo "JAVA_HOME=$PWD/jbr" >> "$GITHUB_ENV"
 
@@ -177,10 +177,10 @@ jobs:
             echo "::warning::未配置 DANDANPLAY_APP_ID/SECRET secrets, 此构建的弹弹play弹幕源不可用"
           fi
 
-      - name: Set up JBR 21 (JCEF, Windows x64)
+      - name: Set up JBR 25 (JCEF, Windows x64)
         shell: bash
         run: |
-          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-21.0.11-windows-x64-b1163.116.tar.gz"
+          curl -fsSL --retry 3 -o jbr.tar.gz "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk_jcef-25.0.5.1-windows-x64-b635.117.tar.gz"
           mkdir jbr && tar -xzf jbr.tar.gz -C jbr --strip-components 1
           WIN_JAVA_HOME=$(cygpath -w "$PWD/jbr")
           echo "JAVA_HOME=$WIN_JAVA_HOME" >> "$GITHUB_ENV"

@@ -19,7 +19,8 @@ hunk 上下文随之更新。
 ---
  .../domain/episode/GetSubjectRecommendationFlowUseCase.kt | 6 +++++-
  .../src/commonMain/kotlin/ui/update/UpdateChecker.kt      | 8 ++++++++
- 2 files changed, 13 insertions(+), 1 deletion(-)
+ .../tv/kotlin/MainActivity.kt                            | 23 +++++++++++++++++++++++
+ 3 files changed, 36 insertions(+), 1 deletion(-)
 
 diff --git a/app/shared/app-data/src/commonMain/kotlin/domain/episode/GetSubjectRecommendationFlowUseCase.kt b/app/shared/app-data/src/commonMain/kotlin/domain/episode/GetSubjectRecommendationFlowUseCase.kt
 index e2ed67c..45088a6 100644
@@ -64,6 +65,53 @@ index 9b358db..34548e2 100644
          require(serverUrls.isNotEmpty()) { "serverUrls must not be empty" }
          HttpClient(getPlatformKtorEngine()) {
              expectSuccess = true
+diff --git a/app/android/src/tv/kotlin/MainActivity.kt b/app/android/src/tv/kotlin/MainActivity.kt
+index 63c3dfb..24eec24 100644
+--- a/app/android/src/tv/kotlin/MainActivity.kt
++++ b/app/android/src/tv/kotlin/MainActivity.kt
+@@ -17,6 +17,9 @@ import androidx.activity.enableEdgeToEdge
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
++import androidx.core.view.WindowCompat
++import androidx.core.view.WindowInsetsCompat
++import androidx.core.view.WindowInsetsControllerCompat
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import me.him188.ani.app.data.models.preference.ThemeSettings
+ import me.him188.ani.app.data.models.preference.UISettings
+@@ -50,6 +53,7 @@ class MainActivity : AniComponentActivity() {
+             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+         )
++        hideSystemBars()
+         // Resolve application services before entering composition.
+         val dependencies = TvAppDependencies.fromKoin(getKoin())
+         val imageLoaderClient = getKoin().get<HttpClientProvider>().get(ScopedHttpClientUserAgent.ANI)
+@@ -80,4 +84,23 @@ class MainActivity : AniComponentActivity() {
+             }
+         }
+     }
++
++    /**
++     * 隐藏状态栏与导航栏.
++     *
++     * 真 Android TV / 盒子的系统没有这两条栏, 因此官方实现只调用 [enableEdgeToEdge] (透明, 不隐藏).
++     * TV 包装在手机上时状态栏会悬浮在页面之上, 这里补上真正的隐藏.
++     */
++    private fun hideSystemBars() {
++        WindowCompat.getInsetsController(window, window.decorView).apply {
++            hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
++            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++        }
++    }
++
++    override fun onWindowFocusChanged(hasFocus: Boolean) {
++        super.onWindowFocusChanged(hasFocus)
++        // 下拉通知栏 / 输入法 / 切后台回来时系统会把栏放回来, 重新获得焦点时再藏一次
++        if (hasFocus) hideSystemBars()
++    }
+ }
+
 -- 
 2.56.0
 
