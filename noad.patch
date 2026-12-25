@@ -20,7 +20,8 @@ hunk 上下文随之更新。
  .../domain/episode/GetSubjectRecommendationFlowUseCase.kt | 6 +++++-
  .../src/commonMain/kotlin/ui/update/UpdateChecker.kt      | 8 ++++++++
  .../tv/kotlin/MainActivity.kt                            | 23 +++++++++++++++++++++++
- 3 files changed, 36 insertions(+), 1 deletion(-)
+ app/android/src/tv/AndroidManifest.xml                     | 2 +-
+ 4 files changed, 37 insertions(+), 2 deletion(-)
 
 diff --git a/app/shared/app-data/src/commonMain/kotlin/domain/episode/GetSubjectRecommendationFlowUseCase.kt b/app/shared/app-data/src/commonMain/kotlin/domain/episode/GetSubjectRecommendationFlowUseCase.kt
 index e2ed67c..45088a6 100644
@@ -111,6 +112,20 @@ index 63c3dfb..24eec24 100644
 +        if (hasFocus) hideSystemBars()
 +    }
  }
+
+diff --git a/app/android/src/tv/AndroidManifest.xml b/app/android/src/tv/AndroidManifest.xml
+index c60fa31..2dad3f2 100644
+--- a/app/android/src/tv/AndroidManifest.xml
++++ b/app/android/src/tv/AndroidManifest.xml
+@@ -31,7 +31,7 @@
+                 android:name=".tv.MainActivity"
+                 android:exported="true"
+                 android:launchMode="singleTask"
+-                android:screenOrientation="landscape">
++                android:screenOrientation="sensorLandscape">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+                 <category android:name="android.intent.category.LAUNCHER" />
 
 -- 
 2.56.0
